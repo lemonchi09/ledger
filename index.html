@@ -118,7 +118,7 @@ body{padding-top:env(safe-area-inset-top)}</style></head><body>
 <div id="sp"><style>
 #sp{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:26px;background:linear-gradient(#a9d2ff,#eef6ff);transition:opacity .45s,transform .45s;color:#17263d}#sp.bye{opacity:0;transform:scale(1.06);pointer-events:none}
 #sp svg{width:230px;height:230px;overflow:visible}#sp p{font-size:20px;font-weight:700;margin:0}
-#sp .cn{animation:s-c 1.5s cubic-bezier(.5,0,.8,.5) both}#sp .c2{animation-delay:.32s}#sp .c3{animation-delay:.64s}@keyframes s-c{0%{transform:translateY(-190px) rotate(-200deg)}62%{transform:translateY(0)}78%,to{transform:translateY(26px)}}
+#sp .cn{transform-box:fill-box;transform-origin:50% 50%;animation:s-c 1.5s cubic-bezier(.5,0,.8,.5) both}#sp .c2{animation-delay:.32s}#sp .c3{animation-delay:.64s}@keyframes s-c{0%{transform:translateY(-190px) rotate(-200deg)}62%{transform:translateY(0)}78%,to{transform:translateY(26px)}}
 #sp .pg{transform-box:fill-box;transform-origin:0 50%;animation:s-p .8s ease-in-out both}#sp .p2{animation-delay:.22s}@keyframes s-p{from{transform:scaleX(1)}to{transform:scaleX(-1)}}
 #sp .pw{animation:s-w .5s ease-in-out infinite alternate}@keyframes s-w{to{transform:translateY(-5px)}}
 @media(prefers-reduced-motion:reduce){#sp *{animation:none!important}}
