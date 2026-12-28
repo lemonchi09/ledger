@@ -137,7 +137,7 @@ body{padding-top:env(safe-area-inset-top)}</style></head><body>
 <script>const KEY='ledger:',APP='每日記帳';
 /* 手機主畫面版：資料只存在這支手機，介面與 Claude 版的資料庫相同 */
 const jget = k => { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch { return null; } };
-const jset = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { throw Error('手機空間不足或不允許儲存，資料尚未儲存'); } };
+const jset = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { throw Error('手機空間不足或不允許儲存，資料尚未儲存'); } globalThis.onSaved?.(k); };
 const snapOf = (p, v) => ({ id: p.split('/').pop(), exists: v !== null, data: () => v, metadata: { fromCache: false } });
 const refOf = p => ({ get: async () => snapOf(p, jget(p)), set: async v => jset(p, v), update: async v => { const o = jget(p) || {}; jset(p, { ...o, ...v, items: { ...o.items, ...v.items } }); } });
 const keysOf = () => Object.keys(localStorage).filter(k => k.startsWith(KEY));
@@ -148,12 +148,24 @@ async function saveFile({ filename, data }) {
 }
 const fakeDb = { doc: refOf, collection: p => ({ get: async () => ({ metadata: { fromCache: false }, docs: keysOf().map(k => k.slice(KEY.length)).filter(k => k.startsWith(p + '/')).map(k => snapOf(k, jget(k))) }) }) };
 globalThis.claude = { use: async n => ({ db: fakeDb, user: { id: () => 'me' }, downloads: { save: saveFile } })[n] || null };
-const makeBackup = () => ({ app: KEY, at: new Date().toISOString(), data: Object.fromEntries(keysOf().map(k => [k.slice(KEY.length), jget(k.slice(KEY.length))])) });
+const makeBackup = () => ({ app: KEY, at: new Date().toISOString(), data: Object.fromEntries(keysOf().filter(k => !/:(g|gs|gd)$/.test(k)).map(k => [k.slice(KEY.length), jget(k.slice(KEY.length))])) });
 async function backup() { try { await saveFile({ filename: `${APP}備份_${new Date().toLocaleDateString('sv').replace(/-/g, '')}.json`, data: JSON.stringify(makeBackup()) }); localStorage.setItem(KEY + 'bk', JSON.stringify(Date.now())); return true; } catch (e) { if (e?.code === 'declined') return false; throw Error('備份沒有成功，請再試一次'); } }
 const pickFile = () => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => ok(i.files[0]); i.click(); });
 async function readBackup() { const f = await pickFile(); if (!f) return null; let o; try { o = JSON.parse(await f.text()); } catch {} if (!o || o.app !== KEY || typeof o.data !== 'object') throw Error('這不是' + APP + '的備份檔'); return o; }
 navigator.storage?.persist?.().catch(() => {});
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+/* 新版下載好就提示；資料和程式分開存，更新不會動到紀錄 */
+const SWOK = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1');
+let hasNew = false, swReg = null;
+if (SWOK) {
+  const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { hasNew = true; showNew(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) swReg?.update().catch(() => {}); });
+}
+function showNew() {
+  if (document.getElementById('nv')) return; const b = document.createElement('button'); b.type = 'button'; b.id = 'nv'; b.textContent = '有新版本，點一下更新'; b.style.cssText = 'position:fixed;z-index:40;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));min-height:44px;padding:8px 20px;border:0;border-radius:99px;background:#2b63d6;color:#fff;font:700 16px/1.4 inherit;font-family:inherit;box-shadow:0 4px 14px rgba(23,38,61,.3)';
+  b.onclick = () => location.reload(); document.body.append(b);
+}
+async function checkNew() { if (!swReg) return false; await swReg.update(); for (let i = 0; i < 40 && !hasNew && (swReg.installing || swReg.waiting || i < 3); i++) await new Promise(r => setTimeout(r, 500)); return hasNew; }
 /* 預覽／測試用：在記憶體中模擬試算表 */
 (function (g) {
   var S = {};
