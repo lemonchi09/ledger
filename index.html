@@ -114,6 +114,7 @@ header.scened{position:relative;background:linear-gradient(90deg,#ffffff8c,#ffff
 .poem{max-width:340px;margin:8px auto 12px;padding:16px;background:#fff8e8;border:3px double var(--c);border-radius:6px;color:#33261f}.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid var(--c);padding-bottom:8px;font-weight:700;color:var(--c)}.ph strong{font-size:34px;line-height:1.1}
 .pv{display:flex;flex-direction:row-reverse;justify-content:center;gap:16px;margin:18px 0}.pv span{writing-mode:vertical-rl;font-size:22px;font-weight:700;letter-spacing:.12em;line-height:1.2}.poem dl{margin:0;border-top:1px solid #e3d3b4;padding-top:6px}.poem dl div{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:6px 0}.poem dt{font-weight:700;color:var(--c)}.poem dd{margin:0}
 .ph strong{text-align:center}.ph strong small{display:block;font-size:16px;line-height:1.3;margin-top:2px}.psrc{margin:8px 0 0;text-align:center;font-weight:700;color:var(--c)}.bai{border-top:1px solid #e3d3b4;padding:10px 0 8px}.bai b{color:var(--c)}.bai p{margin:4px 0 0;font-size:17px;line-height:1.6}.pend{margin:10px 0 0;padding-top:8px;border-top:1px solid #e3d3b4;font-size:14px;color:#6d5b4a;text-align:center}
+.gst{margin:12px 0 0;padding-left:1.4em;line-height:1.9}.gcard .hint{margin:4px 0 0}
 .flip{animation:a-flip .6s ease-out}@keyframes a-flip{from{transform:perspective(700px) rotateY(90deg) scale(.8)}to{transform:none}}
 body{padding-top:env(safe-area-inset-top)}</style></head><body>
 <div id="sp"><style>
@@ -1172,7 +1173,7 @@ function vYear() {
     <section class="card"><h2>各月份支出</h2><p class="hint" style="margin:-6px 0 4px">點月份看圓餅圖與分析</p><ul class="mrow">${ms.map(({ m, L, v }) => {
       const top = group(L, x => x.category, amt).sort((a, b) => b[1] - a[1])[0], p = sum(inMon(shift(m, -1)), amt), d = v - p;
       return `<li><button type="button" data-m="${m}"><strong>${+m.slice(5)} 月</strong><b>${tw(v)}</b><em aria-hidden="true">›</em><small>最多：${esc(top[0])} ${Math.round(top[1] / v * 100)}%</small><small>${m === now ? '進行中' : m > now ? '' : p ? `比上月${d >= 0 ? '多' : '少'} ${tw(Math.abs(d))}` : ''}</small><i style="width:${v / mx * 100}%"></i></button></li>`; }).join('')}</ul></section>` : '<p class="empty">這一年還沒有帳目。</p>');
-  if (BOOT.direct) { $('#main').insertAdjacentHTML('beforeend', exportHtml()); bindExport(); }
+  if (BOOT.direct) { $('#main').insertAdjacentHTML('beforeend', gCard() + exportHtml()); bindExport(); gBind(); }
   $('#py').onclick = () => { year--; draw(); }; $('#ny').onclick = () => { year++; draw(); };
   $('#main').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mon = b.dataset.m; over = false; drill = ''; draw(); scrollTo(0, 0); });
 }
@@ -1209,6 +1210,7 @@ const CROSS = '<svg class="cross" width="22" height="22" viewBox="0 0 22 22" ari
 function vSet() {
   $('#main').innerHTML = `<section class="card"><h2>固定支出</h2><p class="hint">到期後，下次打開記帳器時自動入帳</p>${D.rules.length ? `<ul class="list">${D.rules.map(r => `<li><button type="button" class="ic" data-r="${esc(r.id)}">${icon2(r.category, r.sub)}<span>${esc(r.title)}</span><b>${tw(r.amount)}</b><small>${esc(path(r))}</small><small>每月 ${r.day} 日</small></button></li>`).join('')}</ul>` : ''}<button type="button" id="nr" style="width:100%;margin-top:12px">新增固定支出</button></section>
   <section class="card" id="catbox"><div class="top"><h2 style="margin:0">分類</h2><button type="button" id="cdel" aria-pressed="${delMode}" class="${delMode ? '' : 'danger'}">${delMode ? '完成' : '刪除分類'}</button></div><p class="hint">${delMode ? '點有叉叉的分類來刪除，按下去會先問你' : '點名稱可以改名或換圖示'}</p>${bigs().map(b => `<div class="cg${delMode ? ' dm' : ''}"><button type="button" data-c="${esc(b.id)}" ${delMode ? `aria-label="刪除大分類${esc(b.big)}"` : ''}>${icon2(b.big, '')}<b>${esc(b.big)}</b>${delMode ? CROSS : ''}</button><div class="chips">${subs(b.big).map(c => `<button type="button" data-c="${esc(c.id)}" ${delMode ? `aria-label="刪除${esc(b.big)}的${esc(c.name)}"` : ''}>${icon2(c.big, c.name, 34)}${esc(c.name)}${delMode ? CROSS : ''}</button>`).join('')}${delMode ? '' : `<button type="button" class="plus" data-p="${esc(b.big)}">＋ 小分類</button>`}</div></div>`).join('')}${delMode ? '' : '<button type="button" id="nc" style="width:100%;margin-top:12px">＋ 大分類</button>'}</section><section class="card"><h2>上方背景</h2><div class="chips" id="bgm">${[['wx', '跟著天氣'], ['month', '每月插畫']].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${v === bgMode()}">${n}</button>`).join('')}</div>${bgMode() === 'wx' ? `<label for="city">城市</label><select id="city">${CITY.map((c, i) => `<option ${i === cityI() ? 'selected' : ''}>${c[0]}</option>`).join('')}</select><button type="button" id="wxr" style="width:100%;margin-top:12px">更新天氣</button><p class="hint">天氣資料來自 Open-Meteo.com</p>` : ''}</section>` + (BOOT.url ? `<section class="card"><h2>分享給朋友</h2><p class="hint" style="margin:0 0 12px">朋友用自己的 Google 帳號登入，帳目存在他自己的雲端硬碟，彼此看不到</p><button type="button" id="share" style="width:100%">複製連結</button>${D.book ? `<p style="margin-top:16px"><a href="${esc(D.book)}" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">開啟我的帳本試算表</a></p>` : ''}</section>` : '');
+  if (BOOT.direct) { $('#main').insertAdjacentHTML('afterbegin', gCard()); gBind(); }
   if ($('#share')) $('#share').onclick = () => copy(BOOT.url);
   $('#main').querySelectorAll('[data-r]').forEach(b => b.onclick = () => rule(D.rules.find(r => r.id === b.dataset.r)));
   $('#main').querySelectorAll('[data-c]').forEach(b => b.onclick = () => (delMode ? delCat : catDlg)(D.cats.find(c => c.id === b.dataset.c)));
@@ -1290,14 +1292,125 @@ async function saveXlsx() {
   catch (e) { if (e?.code === 'declined') return; throw Error(e?.code === 'host_unavailable' ? '目前的 App 不能存檔，請用瀏覽器開啟這個網頁再下載' : '下載沒有成功，請再試一次'); }
 }
 
-const exportHtml = () => `<section class="card"><h2>匯出與備份</h2><p>帳只存在這支手機。換手機或刪除 App 前，請先備份。</p><button type="button" id="xl" class="go">下載 Excel</button><button type="button" id="b1" style="width:100%;margin-top:12px">備份全部資料</button><button type="button" id="b2" style="width:100%;margin-top:12px">從備份還原</button></section>`;
+const exportHtml = () => `<section class="card"><h2>匯出與備份</h2><p>帳存在這支手機。沒有用 Google 備份的話，換手機或刪除 App 前，請先按「備份全部資料」。</p><button type="button" id="xl" class="go">下載 Excel</button><button type="button" id="b1" style="width:100%;margin-top:12px">備份全部資料</button><button type="button" id="b2" style="width:100%;margin-top:12px">從備份還原</button></section>`;
 function bindExport() { $('#xl').onclick = e => run(e.target, saveXlsx); $('#b1').onclick = e => run(e.target, async () => { if (await backup()) toast('備份檔已準備好'); });
-  $('#b2').onclick = async () => { try { const o = await readBackup(); if (!o) return; openDlg(`<div class="top"><h2>從備份還原</h2><button type="button" id="x">關閉</button></div><p style="margin-top:14px">會用備份檔取代這支手機現有的帳。</p><button type="button" class="go" id="ok">還原</button>`); $('#x').onclick = closeDlg; $('#ok').onclick = e => run(e.target, async () => { keysOf().forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (o.data[k] !== null) jset(k, o.data[k]); location.reload(); }); } catch (e) { toast(errText(e)); } }; }
+  $('#b2').onclick = async () => { try { const o = await readBackup(); if (!o) return; openDlg(`<div class="top"><h2>從備份還原</h2><button type="button" id="x">關閉</button></div><p style="margin-top:14px">會用備份檔取代這支手機現有的帳。</p><button type="button" class="go" id="ok">還原</button>`); $('#x').onclick = closeDlg; $('#ok').onclick = e => run(e.target, async () => { keysOf().filter(k => k !== KEY + 'gd').forEach(k => localStorage.removeItem(k)); for (const k in o.data) if (o.data[k] !== null) jset(k, o.data[k]); location.reload(); }); } catch (e) { toast(errText(e)); } }; }
+
+/* ---------- 用 Google 備份：存到使用者自己的雲端硬碟，權限只限這個 App 建立的檔案 ---------- */
+const GCID = '713722313327-4vvr2ge54a4hmc72lk5norhi9ufnfmi6.apps.googleusercontent.com', GSC = 'https://www.googleapis.com/auth/drive.file', GAPI = 'https://www.googleapis.com/drive/v3/files', GUP = 'https://www.googleapis.com/upload/drive/v3/files', PRE = 'data/users/me/';
+const gd = () => jget('gd') || {}, gset = o => { localStorage.setItem(KEY + 'gd', JSON.stringify({ ...gd(), ...o })); };
+const gLive = () => gd().t && gd().exp > Date.now() + 60000;
+const inApp = () => /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+function gGo(want, quiet) {
+  if (inApp()) throw Error('請先用 Safari 或 Chrome 開啟這個網頁，再按備份');
+  if (!navigator.onLine) throw Error('目前沒有網路，連上後再備份');
+  const st = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join(''), g = gd(); gset({ st, want, quiet: !!quiet });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: GCID, redirect_uri: location.origin + location.pathname.replace(/index\.html$/, ''), response_type: 'token', scope: GSC, state: st, ...(quiet ? { prompt: 'none' } : g.mail ? {} : { prompt: 'select_account' }), ...(g.mail ? { login_hint: g.mail } : {}) });
+}
+/* 從 Google 回來：網址後面的授權碼立刻清掉 */
+const gBack = (() => {
+  const h = new URLSearchParams(location.hash.slice(1)); if (!h.get('state')) return null;
+  history.replaceState(null, '', location.pathname + location.search); const g = gd(); if (!g.st || h.get('state') !== g.st) return null;
+  const o = { st: '' }; let r = { want: g.want, quiet: g.quiet, err: h.get('error') || '' };
+  if (h.get('access_token')) { if ((h.get('scope') || GSC).split(' ').includes(GSC)) Object.assign(o, { t: h.get('access_token'), exp: Date.now() + (+h.get('expires_in') || 3600) * 1000 }); else r.err = 'scope'; }
+  gset(o); return r;
+})();
+async function gf(url, opt = {}) {
+  let r; try { r = await fetch(url, { ...opt, headers: { ...opt.headers, Authorization: 'Bearer ' + gd().t } }); } catch { throw Error('連不上 Google，請檢查網路後再試'); }
+  if (r.status === 401) { gset({ t: '', exp: 0 }); throw Object.assign(Error('Google 授權到期了，請再按一次備份'), { gone: 1 }); }
+  if (r.status === 404) return null;
+  if (!r.ok) { const m = await r.text(); throw Error(/storageQuotaExceeded/.test(m) ? '你的 Google 雲端硬碟滿了，清出空間後再備份' : 'Google 備份沒有成功，請稍後再試'); }
+  return r;
+}
+const gJson = async (u, o) => { const r = await gf(u, o); return r && r.json(); };
+const gFind = async tag => (await gJson(GAPI + '?' + new URLSearchParams({ q: `trashed=false and appProperties has { key='ledger' and value='${tag}' }`, orderBy: 'createdTime', fields: 'files(id,appProperties,modifiedTime,webViewLink)', pageSize: '5' })))?.files?.[0] || null;
+const gMeta = async (id, tag) => { if (id) { const m = await gJson(`${GAPI}/${id}?fields=id,trashed,appProperties,modifiedTime,webViewLink`); if (m && !m.trashed) return m; } return gFind(tag); };
+/* 新增或覆寫檔案；body 是檔案內容，type 是內容格式 */
+async function gPut(id, meta, body, type) {
+  const f = new FormData(); f.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' })); f.append('file', new Blob([body], { type }));
+  const m = await gJson(`${GUP}${id ? '/' + id : ''}?uploadType=multipart&fields=id,webViewLink`, { method: id ? 'PATCH' : 'POST', body: f }); if (!m) throw Error('Google 備份沒有成功，請稍後再試'); return m;
+}
+const gRead = async id => { const r = await gf(`${GAPI}/${id}?alt=media`); if (!r) return null; let o; try { o = await r.json(); } catch {} if (!o || o.app !== KEY || typeof o.data !== 'object') throw Error('雲端的備份檔打不開，沒有動到手機裡的帳'); return o; };
+const gCount = d => { const s = new Set(); for (const k in d) if (k.startsWith(PRE + 'app/months/')) Object.values(d[k]?.items || {}).forEach(x => { if (!x.deleted) s.add(x.id); }); return s.size; };
+const gLocal = () => makeBackup().data;
+/* 兩邊合在一起：同一筆帳取較新的，刪除紀錄也保留；分類與固定支出以這支手機為準，再補上缺的 */
+function gMerge(R) {
+  const L = gLocal(), out = {}, at = new Map();
+  for (const D0 of [R, L]) for (const k in D0) if (k.startsWith(PRE + 'app/months/')) for (const x of Object.values(D0[k]?.items || {})) { const o = at.get(x.id); if (!o || x.updatedAt >= o.x.updatedAt) at.set(x.id, { x, k }); }
+  at.forEach(({ x, k }) => { ((out[k] ||= { items: {} }).items)[x.id] = x; });
+  for (const D0 of [R, L]) for (const k in D0) if (k.startsWith(PRE + 'app/months/') && !out[k]) out[k] = { items: {} };
+  const rows = (d, n) => d[PRE + n]?.rows || [], c = rows(L, 'cats').slice(), r = rows(L, 'rules').slice();
+  rows(R, 'cats').forEach(x => { if (c.some(y => y.big === x.big && y.name === x.name)) return; c.push(c.some(y => y.id === x.id) ? { ...x, id: x.id + '_g' + Math.random().toString(36).slice(2, 7) } : x); });
+  rows(R, 'rules').forEach(x => { const i = r.findIndex(y => y.id === x.id); if (i < 0) r.push(x); else if (x.deleted) r[i] = x; });
+  if (c.length) out[PRE + 'cats'] = { rows: c }; if (r.length) out[PRE + 'rules'] = { rows: r };
+  for (const k in out) localStorage.setItem(KEY + k, JSON.stringify(out[k]));
+}
+let gBusy = null, gT = 0;
+/* 備份：先看雲端有沒有別支手機存的新帳，有就先合併再上傳 */
+const gSync = () => gBusy ||= (async () => {
+  let g = gd(); const J = await gMeta(g.jid, 'data'); let changed = false;
+  if (J && J.appProperties?.stamp !== g.stamp) { const o = await gRead(J.id); if (o) { gMerge(o.data); changed = true; } }
+  if (changed) { take(await api('load')); draw(); }
+  gset({ dirty: false });
+  try {
+    let dir = (await gMeta(g.dir, 'dir'))?.id; if (!dir) dir = (await gJson(GAPI + '?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: '每日記帳備份', mimeType: 'application/vnd.google-apps.folder', appProperties: { ledger: 'dir' } }) })).id;
+    const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), data = makeBackup(), up = (n, tag) => ({ name: n, appProperties: { ledger: tag, stamp } });
+    const j = await gPut(J?.id, { ...up('每日記帳還原檔（請勿刪除）.json', 'data'), ...(J ? {} : { parents: [dir] }) }, JSON.stringify(data), 'application/json');
+    gset({ jid: j.id, dir, stamp, at: Date.now(), n: gCount(data.data), sheetBad: true });
+    const buf = await makeXlsx(await loadXl()), S = await gMeta(gd().xid, 'sheet');
+    const s = await gPut(S?.id, { ...up('每日記帳', 'sheet'), mimeType: 'application/vnd.google-apps.spreadsheet', ...(S ? {} : { parents: [dir] }) }, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    gset({ xid: s.id, link: s.webViewLink || '', sheetBad: false });
+  } catch (e) { gset({ dirty: true }); throw e; }
+})().finally(() => { gBusy = null; gPaint(); });
+/* 記帳後 5 秒自動備份；授權過期就留到下次提醒 */
+const gSoon = () => { clearTimeout(gT); gT = setTimeout(() => { if (gd().mail && gd().dirty && gLive() && navigator.onLine) gSync().catch(() => gRemind()); else gRemind(); }, 5000); };
+globalThis.onSaved = k => { if (gd().mail && k.startsWith(PRE)) { gset({ dirty: true }); gSoon(); gPaint(); } };
+function gRemind() {
+  const g = gd(), d = today(); if (!g.mail || !g.dirty || gLive() || g.ask === d || !navigator.onLine || $('#dlg').open) return; gset({ ask: d });
+  toast('有新的帳還沒備份到 Google', '備份', () => { try { gGo('sync', true); } catch (e) { toast(errText(e)); } });
+}
+const gWhen = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+function gCard() {
+  const g = gd(), w = 'style="width:100%;margin-top:12px"';
+  if (!g.mail) return `<section class="card gcard"><h2>用 Google 備份</h2><p>把帳存到你自己的 Google 雲端硬碟，換手機也找得回來。別人看不到你的帳，分享這個 App 給你的人也看不到。</p><ol class="gst"><li>按下面的按鈕</li><li>選你的 Google 帳號</li><li>按「允許」或「繼續」</li></ol><button type="button" class="go" data-g="on">用 Google 備份</button><p class="hint" style="margin-top:12px">只會用到這個 App 自己建立的檔案，看不到你雲端硬碟的其他東西。不備份也能照常記帳。<a href="privacy.html" style="color:var(--acc);font-weight:700">隱私權說明</a></p></section>`;
+  return `<section class="card gcard"><h2>用 Google 備份</h2><p>已連到 ${esc(g.mail)}</p><p class="hint">${g.at ? `上次備份 ${gWhen(g.at)}，共 ${g.n} 筆` : '還沒備份過'}${g.dirty ? '。有新的帳還沒備份' : ''}</p><button type="button" class="go" data-g="now">${g.dirty || !g.at ? '現在備份' : '再備份一次'}</button>${g.link ? `<button type="button" data-g="open" ${w}>打開我的記帳試算表</button>` : ''}<button type="button" data-g="off" ${w}>停止備份</button><p class="hint" style="margin-top:12px">記帳後會自動備份。隔一段時間 Google 會要你再確認一次，看到提醒按「備份」就好。試算表是給你看的副本，在裡面改的內容不會回到記帳</p></section>`;
+}
+function gBind() {
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+    const k = b.dataset.g;
+    try {
+      if (k === 'on') gGo('on'); if (k === 'open') window.open(gd().link, '_blank', 'noopener');
+      if (k === 'now') { if (!gLive()) gGo('sync', true); else run(b, async () => { await gSync(); toast('已備份到你的 Google 雲端硬碟'); }); }
+      if (k === 'off') { if (!sure(b)) return; const t = gd().t; localStorage.removeItem(KEY + 'gd'); if (t) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t), { method: 'POST', mode: 'no-cors' }).catch(() => {}); gPaint(); toast('已停止備份，雲端硬碟裡的檔案還在'); }
+    } catch (e) { toast(errText(e)); }
+  });
+}
+function gPaint() { const c = document.querySelector('.gcard'); if (!c) return; c.outerHTML = gCard(); gBind(); }
+/* 第一次連接：雲端已有備份時，先問要怎麼處理，不會直接蓋掉任何一邊 */
+async function gFirst() {
+  const mail = (await gJson('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)'))?.user?.emailAddress || '我的 Google 帳號', J = await gFind('data');
+  const old = J && await gRead(J.id), n = old ? gCount(old.data) : 0, m = gCount(gLocal()), done = async () => { gset({ mail }); await gSync(); draw(); toast('已備份到你的 Google 雲端硬碟'); };
+  if (!old) return done();
+  gset({ jid: J.id, stamp: '' });
+  const ask = gen => new Promise(ok => { openDlg(gen); $('#dlg').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { closeDlg(); ok(b.dataset.a); }); });
+  const a = await ask(`<div class="top"><h2>找到之前的備份</h2><button type="button" data-a="no">取消</button></div><p style="margin-top:14px">${gWhen(J.modifiedTime)} 存的，共 ${n} 筆。${m ? `這支手機有 ${m} 筆。合在一起時，重複的只留一筆。` : ''}</p><button type="button" class="go" data-a="all">${m ? '兩邊合在一起' : '把帳找回來'}</button>`);
+  if (a === 'all') { if (!m) keysOf().filter(k => k.startsWith(KEY + PRE)).forEach(k => localStorage.removeItem(k)); return done(); }
+  const t = gd(); localStorage.removeItem(KEY + 'gd'); if (t.t) toast('沒有連接，手機裡的帳不變');
+}
+async function gStart() {
+  if (gBack) {
+    const { want, quiet, err } = gBack;
+    if (err) { if (quiet) return toast('Google 要你再確認一次', '確認', () => { try { gGo('sync'); } catch (e) { toast(errText(e)); } }); return toast(err === 'access_denied' ? '沒有按允許，所以還沒備份。手機裡的帳不變' : 'Google 沒有允許備份，請再試一次'); }
+    if (gLive()) { toast('正在備份到 Google'); try { if (want === 'on' || !gd().mail) await gFirst(); else { await gSync(); toast('已備份到你的 Google 雲端硬碟'); } } catch (e) { toast(errText(e)); } gPaint(); return; }
+  }
+  if (gd().dirty) gSoon();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) gPaint(); else if (gd().dirty && gLive()) { clearTimeout(gT); gSync().catch(() => {}); } });
 
 async function start() {
   try {
     take(await api('load')); try { LOT = { ...LOT, ...JSON.parse(store.get('lot') || '{}') }; } catch {}
-    draw(); loadWx();
+    draw(); loadWx(); gStart();
     api('getLot').then(l => { if (l && l.d >= LOT.d && Array.isArray(l.used)) { LOT = l; paintTop(); } }).catch(() => {});
   }
   catch (e) { $('#main').innerHTML = `<p class="empty">${esc(errText(e).replace('，資料尚未儲存', ''))}</p><button type="button" class="go" id="re">重新整理</button>`; $('#re').onclick = start; }
