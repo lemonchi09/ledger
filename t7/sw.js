@@ -1,0 +1,11 @@
+/* 看過一次後，沒有網路也能打開。只存加密檔，內容要有完整連結才看得到 */
+var C='t7-v1',P=['./','c.bin','icon.png'];
+self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return Promise.all(P.map(function(u){return fetch(u,{cache:'no-cache'}).then(function(r){if(r.ok)return c.put(u,r)}).catch(function(){})}))}))});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf('t7-')===0&&n!==C}).map(function(n){return caches.delete(n)}))}).then(function(){return self.clients.claim()}))});
+/* 先用網路上的新版，5 秒沒回應就用存好的 */
+function net(q,key){return caches.open(C).then(function(c){return c.match(key).then(function(old){var n=fetch(q).then(function(r){if(r.ok)return c.put(key,r.clone()).then(function(){return r},function(){return r});return old||r});if(!old)return n;return Promise.race([n.catch(function(){return old}),new Promise(function(s){setTimeout(function(){s(old)},5000)})])})})}
+function keep(q,key){return caches.open(C).then(function(c){return c.match(key).then(function(old){return old||fetch(q).then(function(r){return r.ok?c.put(key,r.clone()).then(function(){return r},function(){return r}):r})})})}
+self.addEventListener('fetch',function(e){var u=new URL(e.request.url),b=new URL('./',self.location);if(e.request.method!=='GET'||u.origin!==b.origin||u.pathname.indexOf(b.pathname)!==0)return;var f=u.pathname.slice(b.pathname.length);
+if(e.request.mode==='navigate'&&(f===''||f==='index.html'))e.respondWith(net(e.request,'./'));else if(f==='c.bin')e.respondWith(net(e.request,f).then(function(r){return r}));else if(/^[0-9a-f]{16}\.bin$/.test(f)||f==='icon.png')e.respondWith(keep(e.request,f))});
+/* 網頁告訴我用到哪些照片：補存缺的，刪掉不用的 */
+self.addEventListener('message',function(e){var L=e.data&&e.data.files;if(!Array.isArray(L))return;L=L.filter(function(f){return /^[0-9a-f]{16}\.bin$/.test(f)});e.waitUntil(caches.open(C).then(function(c){return c.keys().then(function(K){return Promise.all(K.map(function(k){var f=k.url.split('/').pop();return /^[0-9a-f]{16}\.bin$/.test(f)&&L.indexOf(f)<0?c.delete(k):0}))}).then(function(){var w=L.slice(),n=function(){var f=w.shift();if(!f)return;return c.match(f).then(function(h){return h||fetch(f).then(function(r){if(r.ok)return c.put(f,r)}).catch(function(){})}).then(n)};return Promise.all([n(),n(),n()])})}))});
